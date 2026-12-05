@@ -48,3 +48,5 @@ desktop.ini
 # 確かめの道具の出力
 /Tools/ReplayCheck/bin/
 /Tools/ReplayCheck/obj/
+# 確かめの道具の設定ファイルは自分で書いた物なので記録する（上の *.csproj の例外）
+!/Tools/ReplayCheck/ReplayCheck.csproj

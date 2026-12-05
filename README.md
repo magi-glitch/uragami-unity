@@ -65,6 +65,8 @@ cd Tools/ReplayCheck
 dotnet run -- 1-2 rec12.json
 ```
 
+（.NET と、Unity Hub の標準の場所に入れた Unity 6000.5.3f1 が要ります。Unity の部品を読むため）
+
 結果：3 面ともやられずにゴール。HTML 版との位置のずれは最大 0.2 タイル（1-2 で壁に当たって止まる瞬間）。
 
 ## これから
