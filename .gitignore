@@ -44,3 +44,7 @@ crashlytics-build.properties
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# 確かめの道具の出力
+/Tools/ReplayCheck/bin/
+/Tools/ReplayCheck/obj/
