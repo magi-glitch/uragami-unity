@@ -14,6 +14,7 @@ namespace Uragami
         static void Boot()
         {
             if (SceneManager.GetActiveScene().name != "Game") return;
+            if (CaptureRunner.Active) return;   // 撮影のときは CaptureRunner が動かす
             if (FindAnyObjectByType<GameMain>() != null) return;
             new GameObject("ウラガミ").AddComponent<GameMain>();
         }
@@ -82,11 +83,12 @@ namespace Uragami
             camRig.Follow(p, pos, t, Time.deltaTime);
         }
 
-        // 確認用：1〜3 で面を選ぶ
+        // 確認用：1〜3 で面を選ぶ。Esc でゲームを終わる（書き出した版を全画面で遊ぶ時のため）
         void DebugKeys()
         {
             var k = Keyboard.current;
             if (k == null) return;
+            if (k.escapeKey.wasPressedThisFrame) Application.Quit();
             if (k.digit1Key.wasPressedThisFrame) LoadStage(0);
             if (k.digit2Key.wasPressedThisFrame) LoadStage(1);
             if (k.digit3Key.wasPressedThisFrame) LoadStage(2);
@@ -107,8 +109,12 @@ namespace Uragami
             }
             GUI.Label(new Rect(20, 14, 1200, 34),
                 "面 " + Stages[stageIndex] + "　タイム " + sim.clock.ToString("0.00") + " 秒　やられた " + sim.deaths + " 回　" + (sim.dim.Is3D ? "3D" : "2D"), style);
-            GUI.Label(new Rect(20, 44, 1400, 34),
-                "移動 A/D（3D は W/S も）・ジャンプ Space・ダッシュ Shift・2D⇄3D K　（確認用：1〜3 で面を選ぶ）", style);
+            // 操作の案内：パッドがつながっていればパッドの案内を出す
+            string help = Gamepad.current != null
+                ? "移動 左スティック・ジャンプ A（×）・ダッシュ RT / LT・2D⇄3D RB か B（○）　　Esc で終わる"
+                : "移動 A/D（3D は W/S も）・ジャンプ Space・ダッシュ Shift・2D⇄3D K　　Esc で終わる　（1〜3 で面を選ぶ）";
+            GUI.Label(new Rect(20, 44, 1600, 34), help, style);
+            DrawStamina(sim.player, 20, 84, style);
             var fb = sim.dim.feedback;
             if (fb != null)
             {
@@ -119,6 +125,36 @@ namespace Uragami
             }
             if (sim.goaled)
                 GUI.Label(new Rect(0, Screen.height / 2f - 60, Screen.width, 120), "ゴール！　" + sim.clock.ToString("0.00") + " 秒", big);
+        }
+
+        // スタミナのゲージ（HTML 版と同じ見た目：墨の枠の中を灰色で満たす。ばてると赤くなり「ばて」と出る）
+        //   撮影の部品（CaptureRunner）からも呼ぶので static にしてある
+        static GUIStyle tiredStyle, smallStyle;
+        internal static void DrawStamina(PlayerMotor p, float x, float y, GUIStyle style)
+        {
+            float ratio = Mathf.Clamp01(p.stamina / Tune.staminaMax);
+            bool tired = p.exhausted;
+            Color ink = Paint.Ink;
+            Color red = new Color(0.784f, 0.208f, 0.165f);       // #c8352a
+            Color fill = tired ? red : new Color(0.29f, 0.282f, 0.263f);   // #4a4843
+            if (tiredStyle == null)
+            {
+                tiredStyle = new GUIStyle(style) { fontSize = 18, fontStyle = FontStyle.Bold };
+                tiredStyle.normal.textColor = red;
+            }
+            if (smallStyle == null) smallStyle = new GUIStyle(style) { fontSize = 18 };
+            GUI.Label(new Rect(x, y, 120, 26), "スタミナ", smallStyle);
+            if (tired) GUI.Label(new Rect(x + 90, y, 80, 26), "ばて", tiredStyle);
+            const float w = 260f, h = 16f, border = 2f;
+            float by = y + 28;
+            var old = GUI.color;
+            GUI.color = tired ? red : ink;                                   // 枠
+            GUI.DrawTexture(new Rect(x, by, w, h), Texture2D.whiteTexture);
+            GUI.color = new Color(0.992f, 0.988f, 0.969f);                    // 地（#fdfcf7）
+            GUI.DrawTexture(new Rect(x + border, by + border, w - border * 2, h - border * 2), Texture2D.whiteTexture);
+            GUI.color = fill;                                                 // 残り
+            GUI.DrawTexture(new Rect(x + border, by + border, (w - border * 2) * ratio, h - border * 2), Texture2D.whiteTexture);
+            GUI.color = old;
         }
     }
 }
